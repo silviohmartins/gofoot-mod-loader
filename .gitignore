@@ -1,0 +1,21 @@
+# Build
+bin/
+obj/
+*.user
+.vs/
+
+# Runtime local do loader (gerado ao jogar)
+dist/logs/
+dist/config/
+*.tmp
+
+# Saídas compiladas em dist/ (gere com: dotnet build GoFootLoader.sln -c Release)
+dist/*.dll
+dist/*.exe
+dist/*.pdb
+dist/*.deps.json
+dist/*.runtimeconfig.json
+
+# Mods em dist/mods são artefatos de outros projetos; versione apenas os manifestos
+dist/mods/**/*.dll
+dist/mods/**/*.pdb

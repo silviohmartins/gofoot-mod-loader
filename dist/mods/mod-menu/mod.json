@@ -1,0 +1,14 @@
+{
+  "id": "com.gofoot.mod-menu",
+  "name": "GoFoot Mod Menu (Trainer)",
+  "version": "1.0.0",
+  "author": "Silvio",
+  "description": "Painel interativo (F8 / Insert) para finanças, elenco, mercado, carreira e partida em modo single-player.",
+  "entryAssembly": "GoFootModMenu.dll",
+  "minLoaderVersion": "1.0.0",
+  "minGameVersion": "0.3.0",
+  "enabled": true,
+  "allowOnline": false,
+  "dependencies": [],
+  "loadAfter": []
+}
