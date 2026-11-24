@@ -2,7 +2,7 @@
 
 > **Data da avaliação:** 2026-11-24
 > **Build analisado:** GoFoot Playtest v0.4.2 (`BrasfootRevival 1.0.0+ce09624e`), .NET 8.0.8 self-contained.
-> **Referência:** [arquitetura-mod-loader-gofoot.md](../arquitetura-mod-loader-gofoot.md), seção 5.
+> **Referência:** documento de arquitetura do loader (`arquitetura-mod-loader-gofoot.md`, mantido fora do repositório), seção 5.
 
 ## Veredito
 
