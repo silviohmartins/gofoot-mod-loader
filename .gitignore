@@ -19,3 +19,6 @@ dist/*.runtimeconfig.json
 # Mods em dist/mods são artefatos de outros projetos; versione apenas os manifestos
 dist/mods/**/*.dll
 dist/mods/**/*.pdb
+
+# Documento de arquitetura mantido só localmente
+arquitetura-mod-loader-gofoot.md
