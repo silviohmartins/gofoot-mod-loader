@@ -3,6 +3,7 @@ bin/
 obj/
 *.user
 .vs/
+docs/
 
 # Runtime local do loader (gerado ao jogar)
 dist/logs/
