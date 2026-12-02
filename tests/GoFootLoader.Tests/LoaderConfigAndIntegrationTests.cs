@@ -77,7 +77,7 @@ public sealed class LoaderConfigAndIntegrationTests : IDisposable
         Assert.True(File.Exists(coreDll), $"Esperado: {coreDll}");
         Assert.True(File.Exists(harmonyDll), $"Esperado: {harmonyDll}");
 
-        DiscoveryResult discovery = ModDiscovery.Discover(modsDir, new Version(1, 0, 0), "0.4.0");
+        DiscoveryResult discovery = ModDiscovery.Discover(modsDir, new Version(1, 0, 1), "0.5.0");
         Assert.Contains(discovery.LoadOrder, m => m.Manifest.Id == "com.gofoot.numeracao-camisa");
         Assert.Contains(discovery.LoadOrder, m => m.Manifest.Id == "com.gofoot.mod-menu");
 
@@ -104,6 +104,87 @@ public sealed class LoaderConfigAndIntegrationTests : IDisposable
                     Assert.Same(ifaceInGame, boundIface);
                     Assert.Same(isolated, AssemblyLoadContext.GetLoadContext(boundIface.Assembly));
                 }
+            }
+        }
+        finally
+        {
+            isolated.Unload();
+        }
+    }
+
+    [RequiresGameFact]
+    public void LoaderPatchesAndGameContracts_ResolveAgainstInstalledGame()
+    {
+        string distDir = TestEnvironment.DistDir;
+        string coreDll = Path.Combine(distDir, "GoFootLoader.Core.dll");
+        string gameDataDir = TestEnvironment.GameDataDir;
+
+        var isolated = new FakeIsolatedGameAlc(gameDataDir, distDir);
+        try
+        {
+            Assembly gameAsm = isolated.LoadFromAssemblyPath(Path.Combine(gameDataDir, "BrasfootRevival.dll"));
+            Assembly coreInGame = isolated.LoadFromAssemblyPath(coreDll);
+
+            // 1. Todos os HarmonyPatch internos do loader resolvem métodos existentes em BrasfootRevival.dll.
+            Type loaderPatches = coreInGame.GetType("GoFootLoader.Runtime.LoaderPatches", throwOnError: true)!;
+            FieldInfo patchClassesField = loaderPatches.GetField("PatchClasses", BindingFlags.NonPublic | BindingFlags.Static)!;
+            Type[] patchClasses = Assert.IsType<Type[]>(patchClassesField.GetValue(null));
+            Assert.NotEmpty(patchClasses);
+
+            const BindingFlags AnyMember = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
+            foreach (Type patchClass in patchClasses)
+            {
+                object? harmonyAttr = patchClass.GetCustomAttributes(inherit: false)
+                    .FirstOrDefault(a => a.GetType().FullName == "HarmonyLib.HarmonyPatch");
+                Assert.NotNull(harmonyAttr);
+
+                object? info = harmonyAttr!.GetType().GetField("info")?.GetValue(harmonyAttr);
+                Assert.NotNull(info);
+
+                Type? declaringType = info!.GetType().GetField("declaringType")?.GetValue(info) as Type;
+                string? methodName = info.GetType().GetField("methodName")?.GetValue(info) as string;
+                Assert.NotNull(declaringType);
+                Assert.False(string.IsNullOrWhiteSpace(methodName));
+
+                MethodInfo[] matchingMethods = declaringType!
+                    .GetMethods(AnyMember)
+                    .Where(m => m.Name == methodName)
+                    .ToArray();
+                Assert.NotEmpty(matchingMethods);
+            }
+
+            // 2. Contratos usados por OnlineGuard, ModContextImpl e ModsManagerModal.
+            Type saveManager = gameAsm.GetType("SaveManager", throwOnError: true)!;
+            FieldInfo? currentSavePath = saveManager.GetField("_currentSavePath", BindingFlags.NonPublic | BindingFlags.Instance);
+            Assert.NotNull(currentSavePath);
+            Assert.Equal(typeof(string), currentSavePath!.FieldType);
+            Assert.NotNull(saveManager.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static));
+            Assert.NotNull(saveManager.GetProperty("SaveData", BindingFlags.Public | BindingFlags.Instance));
+
+            Type onlineService = gameAsm.GetType("OnlineService", throwOnError: true)!;
+            Assert.NotNull(onlineService.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static));
+            Assert.NotNull(onlineService.GetProperty("IsActive", BindingFlags.Public | BindingFlags.Instance));
+            Assert.NotNull(onlineService.GetProperty("Lobby", BindingFlags.Public | BindingFlags.Instance));
+            Assert.NotNull(onlineService.GetProperty("Replica", BindingFlags.Public | BindingFlags.Instance));
+
+            Type gameSession = gameAsm.GetType("GameSession", throwOnError: true)!;
+            Assert.NotNull(gameSession.GetProperty("IsOnline", BindingFlags.Public | BindingFlags.Static));
+
+            Type matchCtrl = gameAsm.GetType("MatchSimulationController", throwOnError: true)!;
+            Assert.NotNull(matchCtrl.GetProperty("IsRemote", BindingFlags.Public | BindingFlags.Instance));
+            Assert.NotNull(matchCtrl.GetEvent("PostMatchCompleted", BindingFlags.Public | BindingFlags.Instance));
+
+            Type toastManager = gameAsm.GetType("ToastManager", throwOnError: true)!;
+            Assert.NotNull(toastManager.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static));
+            foreach (string toastMethod in new[] { "ShowSuccess", "ShowWarning", "ShowDanger", "ShowNeutral" })
+            {
+                Assert.NotNull(toastManager.GetMethod(toastMethod, BindingFlags.Public | BindingFlags.Static));
+            }
+
+            Type uiTheme = gameAsm.GetType("UiTheme", throwOnError: true)!;
+            foreach (string colorProp in new[] { "Background", "Surface", "SurfaceAlt", "Border", "Text", "Muted", "Positive", "Negative", "Warning", "Info" })
+            {
+                Assert.NotNull(uiTheme.GetProperty(colorProp, BindingFlags.Public | BindingFlags.Static));
             }
         }
         finally

@@ -17,7 +17,8 @@ internal static class LoaderPatches
         typeof(MatchPreparePatch),
         typeof(MatchForMatchPatch),
         typeof(MatchStartPatch),
-        typeof(MatchTickPatch)
+        typeof(MatchTickPatch),
+        typeof(MatchDayExitTreePatch)
     };
 
     internal static Type GameManagerReadyPatchType => typeof(GameManagerReadyPatch);
@@ -38,6 +39,8 @@ internal static class LoaderPatches
     {
         private static void Postfix(MainMenu __instance)
         {
+            OnlineGuard.SetActiveMatch(null);
+
             if (!CoreBootstrap.Config.ShowMainMenuButton)
             {
                 return;
@@ -83,6 +86,15 @@ internal static class LoaderPatches
             {
                 OnlineGuard.SetActiveMatch(__instance);
             }
+        }
+    }
+
+    [HarmonyPatch(typeof(MatchDay), nameof(MatchDay._ExitTree))]
+    private static class MatchDayExitTreePatch
+    {
+        private static void Postfix()
+        {
+            OnlineGuard.SetActiveMatch(null);
         }
     }
 }

@@ -1,7 +1,7 @@
 # Fase 2 — Avaliação de Viabilidade (Proxy DLL nativa)
 
-> **Data da avaliação:** 2026-11-24
-> **Build analisado:** GoFoot Playtest v0.4.2 (`BrasfootRevival 1.0.0+ce09624e`), .NET 8.0.8 self-contained.
+> **Data da avaliação:** 2026-11-24 (revalidado em 2026-12-01)
+> **Build analisado:** GoFoot Playtest v0.5.0 (`BrasfootRevival 1.0.0+a5e01281`), Godot 4.7.0, .NET 8.0.8 self-contained (originalmente avaliado na v0.4.2).
 > **Referência:** documento de arquitetura do loader (`arquitetura-mod-loader-gofoot.md`, mantido fora do repositório), seção 5.
 
 ## Veredito

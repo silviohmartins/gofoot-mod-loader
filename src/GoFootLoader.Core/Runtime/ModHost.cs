@@ -26,6 +26,7 @@ internal static class ModHost
         "SQLitePCLRaw.core",
         "SQLitePCLRaw.batteries_v2",
         "SQLitePCLRaw.provider.e_sqlite3",
+        "System.IO.Hashing",
         "0Harmony",
         "GoFootLoader.Core"
     };

@@ -1,0 +1,15 @@
+{
+  "id": "com.gofoot.investimentos",
+  "name": "Investimentos Avançados",
+  "version": "0.1.1",
+  "author": "Silvio",
+  "description": "Carteira ativa de investimentos com produtos de renda fixa e variável, ciclos macroeconômicos globais, IA para clubes e feedback detalhado.",
+  "entryAssembly": "GoFootInvestimentos.dll",
+  "minLoaderVersion": "1.0.0",
+  "minGameVersion": "0.3.0",
+  "testedGameVersion": "0.5.0",
+  "enabled": true,
+  "allowOnline": false,
+  "dependencies": [],
+  "loadAfter": []
+}

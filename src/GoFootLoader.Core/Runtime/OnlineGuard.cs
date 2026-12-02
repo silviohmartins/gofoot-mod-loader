@@ -117,7 +117,8 @@ internal static class OnlineGuard
                 return true;
             }
 
-            if (OnlineService.Instance?.IsActive == true)
+            OnlineService? online = OnlineService.Instance;
+            if (online != null && (online.IsActive || online.Lobby != null || online.Replica != null))
             {
                 return true;
             }
@@ -128,12 +129,22 @@ internal static class OnlineGuard
             }
 
             SysDict? save = GetActiveSaveData();
-            if (save != null && save.TryGetValue("save_id", out Variant saveIdVar))
+            if (save != null)
             {
-                string saveId = saveIdVar.AsString();
-                if (!string.IsNullOrEmpty(saveId) && MultiplayerSaves.Contains(saveId))
+                if (save.TryGetValue("online_accounts", out Variant accountsVar)
+                    && accountsVar.VariantType == Variant.Type.Dictionary
+                    && accountsVar.AsGodotDictionary<string, Variant>().Count > 0)
                 {
                     return true;
+                }
+
+                if (save.TryGetValue("save_id", out Variant saveIdVar))
+                {
+                    string saveId = saveIdVar.AsString();
+                    if (!string.IsNullOrEmpty(saveId) && MultiplayerSaves.Contains(saveId))
+                    {
+                        return true;
+                    }
                 }
             }
 
