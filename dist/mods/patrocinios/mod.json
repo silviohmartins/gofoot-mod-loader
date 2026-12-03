@@ -1,0 +1,15 @@
+{
+  "id": "com.gofoot.patrocinios",
+  "name": "Patrocínios Expandidos",
+  "version": "0.1.0",
+  "author": "Silvio",
+  "description": "Sistema modular de patrocínios: catálogo e logos customizados, fórmulas rebalanceadas e transparentes, metas, múltiplos slots, gestão de contrato e naming rights.",
+  "entryAssembly": "GoFootPatrocinios.dll",
+  "minLoaderVersion": "1.0.0",
+  "minGameVersion": "0.5.0",
+  "testedGameVersion": "0.5.1",
+  "enabled": true,
+  "allowOnline": false,
+  "dependencies": [],
+  "loadAfter": []
+}

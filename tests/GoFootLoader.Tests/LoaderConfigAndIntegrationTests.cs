@@ -77,7 +77,7 @@ public sealed class LoaderConfigAndIntegrationTests : IDisposable
         Assert.True(File.Exists(coreDll), $"Esperado: {coreDll}");
         Assert.True(File.Exists(harmonyDll), $"Esperado: {harmonyDll}");
 
-        DiscoveryResult discovery = ModDiscovery.Discover(modsDir, new Version(1, 0, 1), "0.5.0");
+        DiscoveryResult discovery = ModDiscovery.Discover(modsDir, new Version(1, 0, 1), "0.5.1");
         Assert.Contains(discovery.LoadOrder, m => m.Manifest.Id == "com.gofoot.numeracao-camisa");
         Assert.Contains(discovery.LoadOrder, m => m.Manifest.Id == "com.gofoot.mod-menu");
 

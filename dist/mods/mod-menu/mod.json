@@ -7,7 +7,7 @@
   "entryAssembly": "GoFootModMenu.dll",
   "minLoaderVersion": "1.0.0",
   "minGameVersion": "0.3.0",
-  "testedGameVersion": "0.5.0",
+  "testedGameVersion": "0.5.1",
   "enabled": true,
   "allowOnline": false,
   "dependencies": [],
