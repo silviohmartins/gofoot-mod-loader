@@ -1,5 +1,17 @@
 <Project>
   <!--
+    Versão única do GoFoot Mod Loader. Usada por todos os projetos .NET, pelo proxy nativo (winmm.dll,
+    via src/GoFootLoader.Proxy/build.ps1), pelo nome do zip e pela tag do release (v<LoaderVersion>).
+    Para lançar uma nova versão: altere aqui, faça commit e rode scripts/publish-release.ps1.
+  -->
+  <PropertyGroup>
+    <LoaderVersion>1.0.1</LoaderVersion>
+    <Version>$(LoaderVersion)</Version>
+    <AssemblyVersion>$(LoaderVersion).0</AssemblyVersion>
+    <FileVersion>$(LoaderVersion).0</FileVersion>
+  </PropertyGroup>
+
+  <!--
     Caminho do jogo usado para compilar contra BrasfootRevival.dll / GodotSharp.dll e pelos testes de integração.
     Prioridade: -p:GameDir=... | variável de ambiente GOFOOT_GAME_DIR | biblioteca principal da Steam | caminho padrão.
   -->

@@ -1,8 +1,9 @@
 #include <winver.h>
+#include "version_gen.h" // gerado por build.ps1 a partir de Directory.Build.props
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 1,0,1,0
- PRODUCTVERSION 1,0,1,0
+ FILEVERSION GOFOOT_VER_COMMA
+ PRODUCTVERSION GOFOOT_VER_COMMA
  FILEFLAGSMASK 0x3fL
 #ifdef _DEBUG
  FILEFLAGS 0x1L
@@ -19,11 +20,11 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "GoFoot Mod Loader"
             VALUE "FileDescription", "GoFoot Mod Loader Native Proxy (winmm)"
-            VALUE "FileVersion", "1.0.1.0"
+            VALUE "FileVersion", GOFOOT_VER_FILE_STR
             VALUE "InternalName", "GoFootLoader.Proxy"
             VALUE "OriginalFilename", "winmm.dll"
             VALUE "ProductName", "GoFoot Mod Loader"
-            VALUE "ProductVersion", "1.0.1"
+            VALUE "ProductVersion", GOFOOT_VER_STR
         END
     END
     BLOCK "VarFileInfo"

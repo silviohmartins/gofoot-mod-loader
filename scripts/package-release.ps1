@@ -39,12 +39,9 @@ if (-not $SkipManagedBuild) {
     }
 }
 
-# Le a versao do projeto Core.
-[xml]$coreCsproj = Get-Content (Join-Path $repoRoot "src\GoFootLoader.Core\GoFootLoader.Core.csproj")
-$version = ($coreCsproj.Project.PropertyGroup.Version | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -First 1).Trim()
-if ([string]::IsNullOrWhiteSpace($version)) {
-    $version = "1.0.0"
-}
+# Versao unica do loader (Directory.Build.props).
+. (Join-Path $scriptDir "LoaderVersion.ps1")
+$version = Get-LoaderVersion -RepoRoot $repoRoot
 
 $requiredFiles = @(
     $proxyDll,
@@ -59,7 +56,7 @@ foreach ($f in $requiredFiles) {
     }
 }
 
-Write-Host "=== [3/4] Montando layout de distribuicao (Fase 2) ==="
+Write-Host "=== [3/4] Montando layout de distribuicao ==="
 $stageDir = Join-Path $OutputDir "stage"
 if (Test-Path $stageDir) {
     Remove-Item -Recurse -Force $stageDir

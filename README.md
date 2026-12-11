@@ -134,9 +134,25 @@ dotnet test GoFootLoader.sln -c Release
 .\scripts\package-release.ps1 -Configuration Release
 ```
 
+A versão do loader fica num lugar só: `<LoaderVersion>` em `Directory.Build.props`. Ela vale para todas as DLLs, para a `winmm.dll`, para o nome do zip e para a tag do release.
+
 O caminho do jogo vem de `Directory.Build.props`: `-p:GameDir=...`, variável `GOFOOT_GAME_DIR`, biblioteca principal da Steam (`steamapps\common\Gofoot`) ou o caminho padrão. Os testes de integração aparecem como **Ignorado** se `dist` ou o jogo não existirem.
 
 O proxy é linkado estaticamente (`/MT`) e depende só de `kernel32.dll`.
+
+### Publicar um release
+
+Requisitos: [GitHub CLI](https://cli.github.com/) autenticado (`gh auth login`) e o jogo instalado (os testes rodam contra ele).
+
+1. Altere `<LoaderVersion>` em `Directory.Build.props` (ex.: `1.0.2`), faça commit e push na `main`.
+2. Rode:
+
+```powershell
+.\scripts\publish-release.ps1 -DryRun   # verifica tudo, roda os testes e gera o zip, sem publicar
+.\scripts\publish-release.ps1           # publica (pede confirmação)
+```
+
+O script confere se a `main` está limpa e igual à `origin/main` e se a tag ainda não existe. Depois roda os testes, gera o zip e o `.sha256`, cria e envia a tag `v<versão>` e publica o release no GitHub com os dois arquivos anexados e as notas geradas a partir dos commits. Use `-Draft` para criar como rascunho e `-Prerelease` para marcar como pré-release.
 
 ### Launcher (`dist\GoFootLoader.exe`)
 

@@ -40,6 +40,19 @@ function Find-VcVars64 {
     throw "vcvars64.bat nao encontrado. Instale o Visual Studio 2022 Build Tools (Desktop development with C++)."
 }
 
+# Versao unica do loader (Directory.Build.props) -> version_gen.h, incluido por version.rc.
+. (Join-Path $repoRoot "scripts\LoaderVersion.ps1")
+$loaderVersion = Get-LoaderVersion -RepoRoot $repoRoot
+$verParts = $loaderVersion.Split('.')
+$versionHeader = @"
+// Gerado por build.ps1 a partir de Directory.Build.props. Nao editar.
+#pragma once
+#define GOFOOT_VER_COMMA $($verParts[0]),$($verParts[1]),$($verParts[2]),0
+#define GOFOOT_VER_STR "$loaderVersion"
+#define GOFOOT_VER_FILE_STR "$loaderVersion.0"
+"@
+Set-Content -Path (Join-Path $objDir "version_gen.h") -Value $versionHeader -Encoding ASCII
+
 $vcVars = Find-VcVars64
 $outDll = Join-Path $OutDir "winmm.dll"
 $resFile = Join-Path $objDir "version.res"
@@ -56,11 +69,11 @@ if ($Configuration -eq "Release") {
 
 $cmd = @(
     "`"$vcVars`" >nul"
-    "rc /nologo $rcDefine /fo `"$resFile`" `"$proxyDir\version.rc`""
+    "rc /nologo $rcDefine /i `"$objDir`" /fo `"$resFile`" `"$proxyDir\version.rc`""
     "cl $clFlags /Fo`"$objDir\\`" `"$proxyDir\proxy.cpp`" `"$proxyDir\ipc_client.cpp`" `"$resFile`" /Fe:`"$outDll`" /link /MACHINE:X64 /IMPLIB:`"$objDir\winmm.lib`" $linkFlags kernel32.lib"
 ) -join " && "
 
-Write-Host "Compilando GoFootLoader.Proxy ($Configuration x64)..."
+Write-Host "Compilando GoFootLoader.Proxy v$loaderVersion ($Configuration x64)..."
 & cmd /c $cmd
 if ($LASTEXITCODE -ne 0) {
     throw "Falha ao compilar GoFootLoader.Proxy (exit=$LASTEXITCODE)."
