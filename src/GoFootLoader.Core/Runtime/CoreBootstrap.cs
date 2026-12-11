@@ -25,6 +25,7 @@ internal static class CoreBootstrap
     public static LoaderConfig Config { get; private set; } = new();
     public static bool IsSafeMode { get; private set; }
     public static string SafeModeReason { get; private set; } = string.Empty;
+    public static string EntryMode { get; private set; } = string.Empty;
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static void InitializeInGameAlc(string loaderDir, string coreAssemblyPath, string logPath)
@@ -51,11 +52,13 @@ internal static class CoreBootstrap
             Assembly gameAsm = typeof(GameManager).Assembly;
             GameAssemblyVersion = ReadAssemblyProductVersion(gameAsm);
             GameVersion = ReadGodotGameVersion();
+            EntryMode = ResolveEntryMode(System.Environment.GetEnvironmentVariable("GOFOOT_LOADER_ENTRY"));
 
+            string entryPart = string.IsNullOrEmpty(EntryMode) ? string.Empty : $", Entry={EntryMode}";
             LoaderLogger.Info(
                 $"CoreBootstrap ativo no ALC '{gameAlc.Name}'. " +
                 $"GoFootLoader=v{LoaderVersion.ToString(3)}, GoFoot={(string.IsNullOrEmpty(GameVersion) ? "desconhecida" : "v" + GameVersion)}, " +
-                $"BrasfootRevival={GameAssemblyVersion}");
+                $"BrasfootRevival={GameAssemblyVersion}{entryPart}");
             LoaderLogger.Info($"ModsDir={ModsDir}");
 
             (IsSafeMode, SafeModeReason) = EvaluateSafeMode(Config);
@@ -322,13 +325,32 @@ internal static class CoreBootstrap
         if (string.Equals(envSafe, "1", StringComparison.Ordinal)
             || string.Equals(envSafe, "true", StringComparison.OrdinalIgnoreCase))
         {
-            return (true, "variável GOFOOT_LOADER_SAFE_MODE / --no-mods");
+            return (true, "variável GOFOOT_LOADER_SAFE_MODE / Shift / --no-mods");
         }
 
-        // A tecla Shift (safeModeHoldShift) é verificada apenas pelo launcher, no momento do clique em Jogar.
+        // A tecla Shift (safeModeHoldShift) é verificada no arranque pelo proxy nativo ou launcher.
         // Verificar aqui (segundos depois, com GetAsyncKeyState global) ativava o modo seguro por acidente.
 
         return (false, string.Empty);
+    }
+
+    internal static string ResolveEntryMode(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return string.Empty;
+        }
+
+        string trimmed = raw.Trim();
+        if (string.Equals(trimmed, "proxy", StringComparison.OrdinalIgnoreCase))
+        {
+            return "proxy";
+        }
+        if (string.Equals(trimmed, "launcher", StringComparison.OrdinalIgnoreCase))
+        {
+            return "launcher";
+        }
+        return trimmed;
     }
 
     private static string ReadAssemblyProductVersion(Assembly gameAsm)

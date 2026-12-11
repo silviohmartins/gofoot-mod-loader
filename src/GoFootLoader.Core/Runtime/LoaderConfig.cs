@@ -6,8 +6,8 @@ namespace GoFootLoader.Runtime;
 
 public sealed class LoaderConfig
 {
-    public const string DefaultGameExePath = @"C:\Program Files (x86)\Steam\steamapps\common\Gofoot Playtest\Gofoot.exe";
-    public const string DefaultSteamAppId = "5314620";
+    public const string DefaultGameExePath = @"C:\Program Files (x86)\Steam\steamapps\common\Gofoot\Gofoot.exe";
+    public const string DefaultSteamAppId = "4925690";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {

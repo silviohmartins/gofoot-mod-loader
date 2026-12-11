@@ -1,121 +1,153 @@
 # GoFoot Mod Loader
 
-Mod Loader unificado para **GoFoot** (Godot 4.7 + .NET 8 / CoreCLR) com núcleo compartilhado (`GoFootLoader.Core.dll`), API estável (`IGoFootMod` + `IModContext`), **UI in-game "Mods"** no `MainMenu` e launcher Steam 100% C# (`GoFootLoader.exe`) sem modificar arquivos originais do jogo.
+Carregador de mods para o **GoFoot** (Godot 4.7 + .NET 8). Basta extrair na pasta do jogo e jogar pela Steam: nenhum arquivo original do jogo é modificado e não é preciso instalar .NET.
 
-## Uso na Steam (recomendado)
-Nas propriedades do **GoFoot Playtest** na Steam → **Opções de Inicialização**, cole:
+O loader adiciona um botão **Mods** ao menu principal, isola falhas de cada mod, oferece Modo Seguro e suspende automaticamente mods que não devem rodar em partidas online.
 
-```bat
-"D:\dev\jogos\GoFoot\mods\gofoot-mod-loader\dist\GoFootLoader.exe" --launch %command%
-```
+Quer criar um mod? Veja o **[Guia para modders](MODDING.md)**.
 
-A Steam passa a carregar automaticamente todos os mods habilitados em `dist\mods\`.
+## Instalação
 
-## Comandos do Launcher (`dist\GoFootLoader.exe`)
-- `GoFootLoader.exe --launch %command%` — Wrapper da Steam (sem janela de console, injeta `GoFootLoader.Bootstrap.dll`, que carrega o Core no contexto do jogo, e aguarda o jogo encerrar).
-- `GoFootLoader.exe` — Inicia `Gofoot.exe` (ou faz hot-attach se já estiver aberto). Se `gameExePath` não existir, procura o jogo nas bibliotecas da Steam.
-- `GoFootLoader.exe --attach-only` — Faz hot-attach no `Gofoot.exe` em execução sem reiniciar.
-- `GoFootLoader.exe --steam` — Abre via `steam://rungameid/5314620` e injeta o loader.
-- `GoFootLoader.exe --no-mods` — Abre em **Modo Seguro** (vanilla, sem mods).
-- `GoFootLoader.exe --list` — Lista mods detectados em `mods/` e seu estado.
-- `GoFootLoader.exe --enable <id|pasta>` / `--disable <id|pasta>` — Ativa/desativa um mod no `mod.json`.
+1. Baixe o pacote `GoFootModLoader-v<versão>-win64.zip`.
+2. Extraia o conteúdo **diretamente na pasta do jogo** (por padrão `C:\Program Files (x86)\Steam\steamapps\common\Gofoot\`). Para achar a pasta: Steam > botão direito no Gofoot > Gerenciar > Ver arquivos locais.
+3. Copie cada mod que quiser usar para `GoFootLoader\mods\<pasta-do-mod>\` (cada mod em sua própria subpasta, com `mod.json` e a DLL).
+4. Abra o **Gofoot** normalmente pela Steam. Não é preciso configurar Opções de Inicialização.
 
-### Modo Seguro (Safe Mode)
-- Segure **`Shift`** ao clicar em **Jogar** na Steam (ou use `--no-mods` / `"safeMode": true` / `"enabled": false` em `dist\loader.json`) para iniciar o jogo 100% vanilla.
-
-## UI In-Game no Menu Principal
-O loader adiciona o botão **Mods** no `MainMenu`, abrindo um painel com:
-- Versão do loader e do GoFoot, contagem de mods ativos/desativados/erros.
-- Status individual (`ATIVO`, `ATIVO (LEGADO)`, `DESATIVADO`, `PENDENTE`, `ERRO`, `INCOMPATÍVEL`, `DEP. AUSENTE`), selo `Offline` / `Online OK` e `SUSPENSO (ONLINE)`.
-- Aviso amarelo quando o jogo é mais novo que o `testedGameVersion` do mod.
-- Toggle para ativar/desativar cada mod gravando direto no `mod.json` (efeito ao reiniciar).
-- Atalhos para abrir a pasta `mods/` e o arquivo `logs/loader.log`.
-
-## Organização das pastas
-
-O loader e os projetos de mods ficam lado a lado na mesma pasta raiz:
+Depois da primeira execução, a pasta do jogo fica assim:
 
 ```text
-D:\dev\jogos\GoFoot\mods\
-├── gofoot-mod-loader\        (este repositório: launcher, Bootstrap, Core e testes)
-│   └── dist\                 (saída do build e pasta usada em tempo de execução)
-├── gofoot-mod-menu\          (código-fonte do mod "Mod Menu")
-├── gofoot-numeracao-camisa\  (código-fonte do mod "Numeração de Camisa")
-└── gofoot-investimentos\     (análise/planejamento do mod de investimentos)
+Gofoot\
+├── Gofoot.exe
+├── steam_api64.dll                 (do jogo)
+├── data_BrasfootRevival_windows_x86_64\   (do jogo)
+├── winmm.dll                       (inicializador do loader)
+├── gofoot_loader.ini               (liga/desliga o loader)
+└── GoFootLoader\
+    ├── GoFootLoader.Bootstrap.dll
+    ├── GoFootLoader.Core.dll
+    ├── 0Harmony.dll
+    ├── loader.json                 (configurações; criado na primeira execução)
+    ├── config\                     (configurações de cada mod)
+    ├── logs\                       (proxy.log e loader.log)
+    └── mods\                       (seus mods, um por subpasta)
 ```
 
-Cada projeto de mod referencia `GoFootLoader.Core.dll` via a propriedade MSBuild `ModLoaderDistDir` (padrão: `..\gofoot-mod-loader\dist`) e, após o build, copia a DLL e o `mod.json` para `gofoot-mod-loader\dist\mods\<pasta-do-mod>\`. Para usar outro local, passe `-p:ModLoaderDistDir=...`.
+A "Verificação de integridade dos arquivos" da Steam e as atualizações do jogo não removem os arquivos do loader.
 
-## Estrutura de `dist\`
+## Uso
+
+### Painel "Mods"
+
+No menu principal, o botão **Mods** abre um painel com:
+
+- versão do loader e do jogo, e contagem de mods ativos, desativados e com erro;
+- status de cada mod (`ATIVO`, `DESATIVADO`, `ERRO`, `INCOMPATÍVEL`, `DEP. AUSENTE`...), se roda online (`Online OK` / `Offline`) e se está `SUSPENSO (ONLINE)`;
+- aviso quando o jogo é mais novo que a última versão testada pelo autor do mod;
+- botão para ativar/desativar cada mod (vale ao reiniciar o jogo);
+- atalhos para abrir a pasta de mods e o log.
+
+### Modo Seguro
+
+Abre o jogo sem carregar nenhum mod, sem desinstalar nada:
+
+- segure **`Shift`** ao clicar em **Jogar** na Steam; ou
+- adicione `--no-mods` nas Opções de Inicialização do Gofoot na Steam; ou
+- defina `"safeMode": true` em `GoFootLoader\loader.json`.
+
+### Desativar ou desinstalar
+
+- **Desativar sem apagar:** em `gofoot_loader.ini`, troque para `enabled=0`.
+- **Desinstalar:** apague `winmm.dll` da pasta do jogo (e, se quiser, `gofoot_loader.ini` e a pasta `GoFootLoader\`).
+
+### Partidas online e conquistas
+
+- Mods marcados pelo autor como `"allowOnline": false` são **suspensos automaticamente** em sessões online e voltam ao sair delas. Mods com `"allowOnline": true` continuam ativos.
+- Mods que alteram regras ou dados podem dessincronizar partidas online. Na dúvida, entre online em **Modo Seguro**.
+- Mods que alteram regras podem afetar a elegibilidade para conquistas da Steam.
+
+### Problemas
+
+- Um mod com erro não impede os outros nem o jogo de abrir. Veja o motivo no painel **Mods** ou em `GoFootLoader\logs\loader.log`.
+- Se o jogo não abrir com o loader, abra em Modo Seguro ou desative em `gofoot_loader.ini` e verifique `GoFootLoader\logs\proxy.log`.
+- Após uma atualização do GoFoot, alguns mods podem parar de funcionar até que seus autores os atualizem.
+- Outro programa ou mod que também use um `winmm.dll` na pasta do jogo não pode coexistir com o loader.
+
+### Linux / Steam Deck (Proton) — experimental
+
+Não testado. Se quiser tentar, adicione nas Opções de Inicialização do Gofoot na Steam:
+
+```bash
+WINEDLLOVERRIDES="winmm=n,b" %command%
+```
+
+Se o jogo não abrir, remova essa opção ou apague `winmm.dll` da pasta do jogo.
+
+### Configurações (`GoFootLoader\loader.json`)
+
+| Campo | Padrão | Descrição |
+|---|---|---|
+| `enabled` | `true` | Liga/desliga o carregamento de mods |
+| `modsDir` | `"mods"` | Pasta dos mods, relativa a `GoFootLoader\` |
+| `logLevel` | `"Info"` | `Debug`, `Info`, `Warn` ou `Error` |
+| `safeMode` | `false` | Modo Seguro permanente |
+| `safeModeHoldShift` | `true` | Permite ativar o Modo Seguro segurando `Shift` |
+| `enableLegacyMods` | `true` | Aceita mods no formato antigo (sem `IGoFootMod`) |
+| `showMainMenuButton` | `true` | Mostra o botão **Mods** no menu principal |
+| `showStartupToast` | `true` | Mostra a notificação de resumo ao abrir o jogo |
+
+Se o arquivo tiver erro de sintaxe, o loader usa os valores padrão só naquela sessão, não sobrescreve o arquivo e mostra o erro no log e na notificação inicial.
+
+## Desenvolvimento do loader
+
+### Estrutura do repositório
+
 ```text
-dist\
-├── GoFootLoader.exe
-├── GoFootLoader.Bootstrap.dll
-├── GoFootLoader.Core.dll
-├── 0Harmony.dll
-├── loader.json
-├── config\
-│   └── com.gofoot.mod-menu\mod_config.json
-├── logs\
-│   ├── launcher.log  (+ launcher.prev.log da sessão anterior)
-│   └── loader.log    (+ loader.prev.log da sessão anterior)
-└── mods\
-    ├── mod-menu\
-    │   ├── mod.json
-    │   └── GoFootModMenu.dll
-    └── numeracao-camisa\
-        ├── mod.json
-        └── GoFootNumeracaoCamisa.dll
+gofoot-mod-loader\
+├── src\
+│   ├── GoFootLoader.Proxy\       winmm.dll em C++ (inicializa o loader dentro do processo do jogo)
+│   ├── GoFootLoader.Bootstrap\   ponto de entrada .NET (carrega o Core no contexto do jogo)
+│   ├── GoFootLoader.Core\        núcleo: descoberta e carga de mods, API IGoFootMod, UI "Mods"
+│   └── GoFootLoader.Launcher\    GoFootLoader.exe: ferramenta de linha de comando para desenvolvimento
+├── tests\GoFootLoader.Tests\
+├── scripts\package-release.ps1   gera o zip de distribuição
+└── dist\                         saída do build .NET (usada pelo launcher e pelos mods em desenvolvimento)
 ```
 
-## Criando um novo Mod (`IGoFootMod`)
-1. Crie o projeto em `D:\dev\jogos\GoFoot\mods\gofoot-meu-mod\`, ao lado de `gofoot-mod-loader\`. O resultado final (DLL + `mod.json`) deve ir para `gofoot-mod-loader\dist\mods\meu-mod\` — use o target `DeployToModLoader` dos mods existentes como modelo.
-2. No `.csproj`, defina `ModLoaderDistDir` como `..\gofoot-mod-loader\dist` e referencie `GoFootLoader.Core.dll`, `BrasfootRevival.dll` e `GodotSharp.dll` com `<Private>false</Private>` e `Lib.Harmony` com `ExcludeAssets="runtime"`.
-3. Implemente `IGoFootMod`:
+### Como funciona
 
-```csharp
-using GoFootLoader.Api;
+O `Gofoot.exe` carrega `winmm.dll` ao iniciar. A `winmm.dll` do loader repassa todas as funções para a `winmm.dll` do Windows e, numa thread própria, aguarda o runtime .NET do jogo subir e pede a ele (pelo canal de diagnóstico do .NET, comando `ApplyStartupHook`) que carregue o `GoFootLoader.Bootstrap.dll`. O Bootstrap carrega o Core no mesmo contexto de assemblies do jogo, e o Core carrega os mods.
 
-public sealed class MeuMod : IGoFootMod
-{
-    public void OnLoad(IModContext ctx)
-    {
-        ctx.Harmony.PatchAll(typeof(MeuMod).Assembly);
-        ctx.Log.Info("MeuMod carregado.");
-    }
+O processo de inicialização fica registrado em `GoFootLoader\logs\proxy.log`.
 
-    public void OnGameReady(IModContext ctx, GameManager gm)
-    {
-        ctx.ShowToast("MeuMod pronto!", ToastKind.Success);
-    }
-}
-```
+### Compilar, testar e empacotar
 
-### Campos opcionais do `mod.json`
-
-- `testedGameVersion`: última versão do GoFoot testada. Em versões mais novas o mod carrega, mas mostra aviso.
-- `entryAssembly` precisa ficar dentro da pasta do mod (caminhos com `..` ou absolutos são rejeitados).
-
-### Regras importantes para mods
-
-- `OnLoad` pode rodar **fora da thread principal do Godot** (injeção via diagnóstico .NET). Qualquer chamada à API do Godot deve ir para `ctx.RunOnMainThread(...)` ou para `OnGameReady`.
-- Use sempre `ctx.Harmony` (ID = `id` do `mod.json`). Com `"allowOnline": false`, o loader remove todos os patches desse Harmony quando a sessão fica online/remota e os reaplica ao voltar para offline. Implemente `OnSessionModeChanged(ctx, online)` para desfazer efeitos que não sejam patches (nós de UI, timers, eventos).
-- A troca é verificada a cada 250 ms; patches que alteram dados sensíveis devem continuar checando `ctx.CanRunInCurrentSession()`.
-- Ações que não são patches (ex.: botões de um painel que alteram dinheiro) **não** são bloqueadas pelo loader: cheque `ctx.CanRunInCurrentSession()` ou feche o painel em `OnSessionModeChanged`.
-- `OnUnload` é chamado ao fechar o jogo (salve configurações ali) e quando a carga do mod falha no meio.
-- Todos os mods compartilham o mesmo contexto do jogo: só existe uma cópia de cada DLL por nome. Se dois mods trouxerem versões diferentes da mesma biblioteca, o loader avisa no log; alinhe as versões.
-
-### `loader.json` inválido
-
-Se `loader.json` tiver erro de sintaxe, o loader e o launcher usam os valores padrão **apenas na sessão atual** e **não sobrescrevem** o arquivo. O erro aparece em `logs/loader.log`, `logs/launcher.log` e no toast inicial.
-
-## Compilar e Testar
+Requisitos: .NET 8 SDK e Visual Studio 2022 Build Tools (C++) para o proxy.
 
 ```powershell
-dotnet build GoFootLoader.sln -c Release   # feche o jogo antes: as DLLs em dist ficam travadas
+dotnet build GoFootLoader.sln -c Release
 dotnet test GoFootLoader.sln -c Release
+
+# Só o proxy nativo
+.\src\GoFootLoader.Proxy\build.ps1 -Configuration Release -VerifyExports
+
+# Pacote completo em release\GoFootModLoader-v<versão>-win64.zip
+.\scripts\package-release.ps1 -Configuration Release
 ```
 
-O caminho do jogo vem de `Directory.Build.props`: `-p:GameDir=...`, variável `GOFOOT_GAME_DIR`, biblioteca principal da Steam ou o caminho padrão. Os testes de integração aparecem como **Ignorado** se `dist` ou o jogo não existirem.
+O caminho do jogo vem de `Directory.Build.props`: `-p:GameDir=...`, variável `GOFOOT_GAME_DIR`, biblioteca principal da Steam (`steamapps\common\Gofoot`) ou o caminho padrão. Os testes de integração aparecem como **Ignorado** se `dist` ou o jogo não existirem.
 
-O launcher roda em qualquer runtime .NET 8 ou mais novo instalado (`RollForward=Major`).
+O proxy é linkado estaticamente (`/MT`) e depende só de `kernel32.dll`.
+
+### Launcher (`dist\GoFootLoader.exe`)
+
+Ferramenta para desenvolvimento. Requer .NET 8 (ou mais novo) instalado. Se o loader já estiver instalado na pasta do jogo, o launcher detecta e não injeta de novo.
+
+- `GoFootLoader.exe` — inicia o `Gofoot.exe` com os mods de `dist\mods\` (ou faz hot-attach se o jogo já estiver aberto).
+- `GoFootLoader.exe --attach-only` — injeta no `Gofoot.exe` em execução, sem reiniciar.
+- `GoFootLoader.exe --steam` — abre pela Steam (`steam://rungameid/4925690`) e injeta.
+- `GoFootLoader.exe --launch %command%` — para usar nas Opções de Inicialização da Steam.
+- `GoFootLoader.exe --no-mods` — abre em Modo Seguro.
+- `GoFootLoader.exe --list` — lista os mods e seus estados.
+- `GoFootLoader.exe --enable <id|pasta>` / `--disable <id|pasta>` — ativa/desativa um mod no `mod.json`.
+
+O caminho do jogo e o AppID ficam em `dist\loader.json` (`gameExePath`, `steamAppId`). Se `gameExePath` não existir, o launcher procura o jogo nas bibliotecas da Steam.

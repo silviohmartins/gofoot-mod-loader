@@ -438,7 +438,13 @@ internal static class ModsManagerModal
 
     private static string BuildSummaryLine(string gameVer)
     {
-        return $"GoFoot {gameVer} · {ModHost.LoadedCount} ativo(s) · {ModHost.DisabledCount} desativado(s) · {ModHost.ErrorCount} erro(s)";
+        string entrySuffix = CoreBootstrap.EntryMode switch
+        {
+            "proxy" => " · via Proxy (winmm.dll)",
+            "launcher" => " · via Launcher",
+            _ => string.Empty
+        };
+        return $"GoFoot {gameVer} · {ModHost.LoadedCount} ativo(s) · {ModHost.DisabledCount} desativado(s) · {ModHost.ErrorCount} erro(s){entrySuffix}";
     }
 
     private static void CloseActiveModal()

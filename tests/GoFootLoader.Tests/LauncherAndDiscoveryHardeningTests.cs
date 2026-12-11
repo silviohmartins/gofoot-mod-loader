@@ -117,14 +117,14 @@ public sealed class LauncherAndDiscoveryHardeningTests : IDisposable
     public void SteamLocator_FindsGameThroughAppManifest()
     {
         string library = Path.Combine(_tempDir, "SteamLibrary");
-        string gameDir = Path.Combine(library, "steamapps", "common", "Gofoot Playtest");
+        string gameDir = Path.Combine(library, "steamapps", "common", "Gofoot");
         Directory.CreateDirectory(gameDir);
         File.WriteAllBytes(Path.Combine(gameDir, "Gofoot.exe"), Array.Empty<byte>());
         File.WriteAllText(
-            Path.Combine(library, "steamapps", "appmanifest_5314620.acf"),
-            "\"AppState\"\n{\n\t\"appid\"\t\t\"5314620\"\n\t\"installdir\"\t\t\"Gofoot Playtest\"\n}\n");
+            Path.Combine(library, "steamapps", "appmanifest_4925690.acf"),
+            "\"AppState\"\n{\n\t\"appid\"\t\t\"4925690\"\n\t\"installdir\"\t\t\"Gofoot\"\n}\n");
 
-        string? exe = SteamLocator.FindInLibrary(library, "5314620", "Gofoot.exe");
+        string? exe = SteamLocator.FindInLibrary(library, "4925690", "Gofoot.exe");
 
         Assert.Equal(Path.Combine(gameDir, "Gofoot.exe"), exe);
         Assert.Null(SteamLocator.FindInLibrary(library, "999", "Gofoot.exe"));

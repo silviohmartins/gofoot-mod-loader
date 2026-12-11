@@ -4,6 +4,12 @@ obj/
 *.user
 .vs/
 docs/
+release/
+src/GoFootLoader.Proxy/build/
+*.obj
+*.lib
+*.exp
+*.res
 
 # Runtime local do loader (gerado ao jogar)
 dist/logs/

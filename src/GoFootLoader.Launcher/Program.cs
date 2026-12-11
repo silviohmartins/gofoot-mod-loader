@@ -77,32 +77,14 @@ internal static class Program
         }
 
         string safeReason = EvaluateSafeMode(parsed, settings);
-        bool skipInjection = !string.IsNullOrEmpty(safeReason);
-        if (skipInjection)
+        bool safeMode = !string.IsNullOrEmpty(safeReason);
+        bool skipInjection = safeMode;
+        if (safeMode)
         {
             Log($"Modo Seguro ativo ({safeReason}) — iniciando o jogo sem injetar mods.");
         }
 
-        if (!skipInjection && !File.Exists(parsed.BootstrapDllPath))
-        {
-            LogError($"GoFootLoader.Bootstrap.dll não encontrado em: {parsed.BootstrapDllPath}");
-            if (!parsed.LaunchWrapper)
-            {
-                return 1;
-            }
-            skipInjection = true;
-        }
-
-        if (!skipInjection && !File.Exists(parsed.CoreDllPath))
-        {
-            LogError($"GoFootLoader.Core.dll não encontrado em: {parsed.CoreDllPath}");
-            if (!parsed.LaunchWrapper)
-            {
-                return 1;
-            }
-            skipInjection = true;
-        }
-
+        bool proxyActive = false;
         Process? launchedProcess = null;
         bool launchedFresh = false;
 
@@ -114,9 +96,28 @@ internal static class Program
                 return 3;
             }
 
+            if (!skipInjection)
+            {
+                if (IsLoaderProxyActiveInGameDir(parsed.LaunchExe, out string? proxyPath, out string? proxyWarning))
+                {
+                    proxyActive = true;
+                    skipInjection = true;
+                    Log($"Proxy nativo winmm.dll do GoFoot Mod Loader detectado em '{proxyPath}'; pulando injeção pelo launcher para evitar duplicidade.");
+                }
+                else if (proxyWarning != null)
+                {
+                    Log(proxyWarning);
+                }
+            }
+
+            if (!skipInjection && !ValidateLoaderDlls(parsed))
+            {
+                skipInjection = true;
+            }
+
             launchedFresh = true;
             Log($"Iniciando jogo (Steam wrapper): {parsed.LaunchExe}");
-            launchedProcess = StartGame(parsed.LaunchExe, parsed, skipInjection, parsed.LaunchArgs);
+            launchedProcess = StartGame(parsed.LaunchExe, parsed, safeMode, proxyActive, parsed.LaunchArgs);
             if (launchedProcess == null)
             {
                 LogError("Process.Start retornou null ao iniciar o jogo.");
@@ -135,18 +136,8 @@ internal static class Program
                     return 2;
                 }
 
-                launchedFresh = true;
-                if (parsed.UseSteam)
-                {
-                    string steamUrl = $"steam://rungameid/{settings.SteamAppId}";
-                    Log($"Iniciando GoFoot via Steam ({steamUrl})...");
-                    Process.Start(new ProcessStartInfo
-                    {
-                        FileName = steamUrl,
-                        UseShellExecute = true
-                    });
-                }
-                else
+                string? targetGameExe = null;
+                if (!parsed.UseSteam)
                 {
                     if (!File.Exists(parsed.GameExePath))
                     {
@@ -160,14 +151,73 @@ internal static class Program
                         Log($"gameExePath configurado não existe; usando instalação detectada na Steam: {detected}");
                         parsed.GameExePath = detected;
                     }
+                    targetGameExe = parsed.GameExePath;
+                }
+                else
+                {
+                    targetGameExe = File.Exists(parsed.GameExePath)
+                        ? parsed.GameExePath
+                        : SteamLocator.FindGameExecutable(settings.SteamAppId, GameExeName);
+                }
 
+                if (!skipInjection)
+                {
+                    if (IsLoaderProxyActiveInGameDir(targetGameExe, out string? proxyPath, out string? proxyWarning))
+                    {
+                        proxyActive = true;
+                        skipInjection = true;
+                        Log($"Proxy nativo winmm.dll do GoFoot Mod Loader detectado em '{proxyPath}'; pulando injeção pelo launcher para evitar duplicidade.");
+                    }
+                    else if (proxyWarning != null)
+                    {
+                        Log(proxyWarning);
+                    }
+                }
+
+                if (!skipInjection && !ValidateLoaderDlls(parsed))
+                {
+                    return 1;
+                }
+
+                launchedFresh = true;
+                if (parsed.UseSteam)
+                {
+                    string steamUrl = $"steam://rungameid/{settings.SteamAppId}";
+                    Log($"Iniciando GoFoot via Steam ({steamUrl})...");
+                    Process.Start(new ProcessStartInfo
+                    {
+                        FileName = steamUrl,
+                        UseShellExecute = true
+                    });
+                }
+                else
+                {
                     Log($"Iniciando Gofoot.exe: {parsed.GameExePath}");
-                    launchedProcess = StartGame(parsed.GameExePath, parsed, skipInjection, Array.Empty<string>());
+                    launchedProcess = StartGame(parsed.GameExePath, parsed, safeMode, proxyActive, Array.Empty<string>());
                 }
             }
             else
             {
-                Log($"Gofoot.exe já está aberto (PID {existing.Id}). Fazendo hot-attach...");
+                string? existingExe = TryGetProcessExePath(existing) ?? parsed.GameExePath;
+                string? proxyWarning = null;
+                if (!skipInjection && IsLoaderProxyActiveInGameDir(existingExe, out string? proxyPath, out proxyWarning))
+                {
+                    proxyActive = true;
+                    skipInjection = true;
+                    Log($"Gofoot.exe já está aberto (PID {existing.Id}) e proxy nativo winmm.dll foi detectado em '{proxyPath}'; pulando hot-attach para evitar duplicidade.");
+                }
+                else
+                {
+                    if (proxyWarning != null)
+                    {
+                        Log(proxyWarning);
+                    }
+                    if (!skipInjection && !ValidateLoaderDlls(parsed))
+                    {
+                        return 1;
+                    }
+                    Log($"Gofoot.exe já está aberto (PID {existing.Id}). Fazendo hot-attach...");
+                }
             }
         }
 
@@ -222,7 +272,168 @@ internal static class Program
         }
     }
 
-    private static Process? StartGame(string exePath, ParsedArgs parsed, bool safeMode, IEnumerable<string> extraArgs)
+    private static bool ValidateLoaderDlls(ParsedArgs parsed)
+    {
+        if (!File.Exists(parsed.BootstrapDllPath))
+        {
+            LogError($"GoFootLoader.Bootstrap.dll não encontrado em: {parsed.BootstrapDllPath}");
+            return false;
+        }
+
+        if (!File.Exists(parsed.CoreDllPath))
+        {
+            LogError($"GoFootLoader.Core.dll não encontrado em: {parsed.CoreDllPath}");
+            return false;
+        }
+
+        return true;
+    }
+
+    private static string? TryGetProcessExePath(Process proc)
+    {
+        try
+        {
+            return proc.MainModule?.FileName;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Detecta se o proxy nativo winmm.dll do GoFoot Mod Loader está instalado, habilitado
+    /// e com GoFootLoader.Bootstrap.dll presente na pasta configurada.
+    /// </summary>
+    internal static bool IsLoaderProxyActiveInGameDir(string? gameExeOrDir, out string? proxyPath, out string? warning)
+    {
+        proxyPath = null;
+        warning = null;
+        if (string.IsNullOrWhiteSpace(gameExeOrDir))
+        {
+            return false;
+        }
+
+        string? gameDir = Directory.Exists(gameExeOrDir)
+            ? gameExeOrDir
+            : Path.GetDirectoryName(gameExeOrDir);
+        if (string.IsNullOrWhiteSpace(gameDir) || !Directory.Exists(gameDir))
+        {
+            return false;
+        }
+
+        string candidate = Path.Combine(gameDir, "winmm.dll");
+        if (!File.Exists(candidate))
+        {
+            return false;
+        }
+
+        if (!IsGoFootLoaderProxyBinary(candidate))
+        {
+            return false;
+        }
+
+        string iniPath = Path.Combine(gameDir, "gofoot_loader.ini");
+        (bool enabled, string dir) = File.Exists(iniPath)
+            ? ReadProxyIni(iniPath)
+            : (true, "GoFootLoader");
+
+        if (!enabled)
+        {
+            return false;
+        }
+
+        string loaderDir = ResolvePath(gameDir, string.IsNullOrWhiteSpace(dir) ? "GoFootLoader" : dir);
+        string bootstrapPath = Path.Combine(loaderDir, "GoFootLoader.Bootstrap.dll");
+        if (!File.Exists(bootstrapPath))
+        {
+            warning = $"Proxy winmm.dll encontrado, mas {bootstrapPath} não existe; o launcher fará a injeção.";
+            return false;
+        }
+
+        proxyPath = candidate;
+        return true;
+    }
+
+    internal static bool IsGoFootLoaderProxyBinary(string dllPath)
+    {
+        try
+        {
+            FileVersionInfo fvi = FileVersionInfo.GetVersionInfo(dllPath);
+            if (string.Equals(fvi.InternalName?.Trim(), "GoFootLoader.Proxy", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+            if (!string.IsNullOrWhiteSpace(fvi.ProductName)
+                && fvi.ProductName.Contains("GoFoot Mod Loader", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+            return false;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    internal static (bool Enabled, string Dir) ReadProxyIni(string iniPath)
+    {
+        bool enabled = true;
+        string dir = "GoFootLoader";
+        try
+        {
+            foreach (string rawLine in File.ReadLines(iniPath))
+            {
+                string line = rawLine.Trim().TrimStart('\uFEFF');
+                if (line.Length == 0 || line[0] is ';' or '#' or '[')
+                {
+                    continue;
+                }
+
+                int eq = line.IndexOf('=');
+                if (eq <= 0)
+                {
+                    continue;
+                }
+
+                string key = line[..eq].Trim();
+                string val = line[(eq + 1)..].Trim();
+                if (val.Length >= 2 && val[0] == '"' && val[^1] == '"')
+                {
+                    val = val[1..^1];
+                }
+
+                if (string.Equals(key, "enabled", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (val.Equals("0", StringComparison.OrdinalIgnoreCase)
+                        || val.Equals("false", StringComparison.OrdinalIgnoreCase)
+                        || val.Equals("no", StringComparison.OrdinalIgnoreCase)
+                        || val.Equals("off", StringComparison.OrdinalIgnoreCase))
+                    {
+                        enabled = false;
+                    }
+                    else if (val.Equals("1", StringComparison.OrdinalIgnoreCase)
+                        || val.Equals("true", StringComparison.OrdinalIgnoreCase)
+                        || val.Equals("yes", StringComparison.OrdinalIgnoreCase)
+                        || val.Equals("on", StringComparison.OrdinalIgnoreCase))
+                    {
+                        enabled = true;
+                    }
+                }
+                else if (string.Equals(key, "dir", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(val))
+                {
+                    dir = val;
+                }
+            }
+        }
+        catch
+        {
+        }
+        return (enabled, dir);
+    }
+
+    private static Process? StartGame(string exePath, ParsedArgs parsed, bool safeMode, bool proxyActive, IEnumerable<string> extraArgs)
     {
         var psi = new ProcessStartInfo
         {
@@ -244,6 +455,10 @@ internal static class Program
         if (safeMode)
         {
             psi.Environment["GOFOOT_LOADER_SAFE_MODE"] = "1";
+        }
+        else if (!proxyActive)
+        {
+            psi.Environment["GOFOOT_LOADER_ENTRY"] = "launcher";
         }
 
         foreach (string extraArg in extraArgs)
