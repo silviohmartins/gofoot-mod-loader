@@ -11,21 +11,11 @@ src/GoFootLoader.Proxy/build/
 *.exp
 *.res
 
-# Runtime local do loader (gerado ao jogar)
-dist/logs/
-dist/config/
+# Ambiente local de desenvolvimento: saída do build (dotnet build GoFootLoader.sln -c Release),
+# loader.json, logs, config e mods de teste. Nada aqui é versionado; o loader.json é recriado
+# com os valores padrão se não existir.
+dist/
 *.tmp
-
-# Saídas compiladas em dist/ (gere com: dotnet build GoFootLoader.sln -c Release)
-dist/*.dll
-dist/*.exe
-dist/*.pdb
-dist/*.deps.json
-dist/*.runtimeconfig.json
-
-# Mods em dist/mods são artefatos de outros projetos; versione apenas os manifestos
-dist/mods/**/*.dll
-dist/mods/**/*.pdb
 
 # Documento de arquitetura mantido só localmente
 arquitetura-mod-loader-gofoot.md
