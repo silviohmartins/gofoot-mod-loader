@@ -1,8 +1,8 @@
 # Fase 2 — Avaliação de Viabilidade (Proxy DLL nativa)
 
 > **Status:** **implementada e validada no jogo** em 2026-12-11 (seção 7). Pendentes: teste em sessão online e Linux/Proton.
-> **Data da avaliação:** 2026-11-24 (revalidado em 2026-12-01; atualizado em 2026-12-10 para o acesso antecipado; validação da implementação em 2026-12-11)
-> **Build analisado:** GoFoot **Acesso Antecipado v0.6.0** (Steam app `4925690`, build `27298419`, `BrasfootRevival 1.0.0+b3f0d81c`), Godot 4.7.0, .NET 8.0.8 self-contained. Validação da implementação na **v0.6.1** (build `27305554`, `BrasfootRevival 1.0.0+93ed3748`). Avaliações anteriores: Playtest v0.4.2 e v0.5.0 (app `5314620`).
+> **Data da avaliação:** 2026-11-24 (revalidado em 2026-12-01; atualizado em 2026-12-10 para o acesso antecipado; validação da implementação em 2026-12-11; revalidado em 2026-12-12 na v0.6.2)
+> **Build analisado:** GoFoot **Acesso Antecipado v0.6.0** (Steam app `4925690`, build `27298419`, `BrasfootRevival 1.0.0+b3f0d81c`), Godot 4.7.0, .NET 8.0.8 self-contained. Validação da implementação na **v0.6.1** (build `27305554`, `BrasfootRevival 1.0.0+93ed3748`). Revalidado na **v0.6.2** (build `27334443`, `BrasfootRevival 1.0.0+995f93bc`) sem alterações no loader. Avaliações anteriores: Playtest v0.4.2 e v0.5.0 (app `5314620`).
 > **Pasta do jogo:** `C:\Program Files (x86)\Steam\steamapps\common\Gofoot` (antes: `...\common\Gofoot Playtest`).
 > **Referência:** documento de arquitetura do loader (`arquitetura-mod-loader-gofoot.md`, mantido fora do repositório), seção 5.
 
@@ -121,7 +121,7 @@ Referências ao Playtest migradas para o acesso antecipado:
 | [README.md](../README.md) | "GoFoot Playtest" e `steam://rungameid/5314620` | "Gofoot" e `steam://rungameid/4925690` |
 | [LauncherAndDiscoveryHardeningTests.cs](../tests/GoFootLoader.Tests/LauncherAndDiscoveryHardeningTests.cs) | `appmanifest_5314620.acf` / `Gofoot Playtest` | `appmanifest_4925690.acf` / `Gofoot` |
 
-Ainda pendente (fora do escopo do loader): revalidar os patches Harmony dos mods contra o `BrasfootRevival.dll` atual (v0.6.1, commit `93ed3748`). O `investimentos` falha ao carregar (`FinanceHistoryPatch.BeforeRender`: método alvo não existe mais) e os demais mods declaram compatibilidade só até a 0.5.1. Isso não afeta o proxy, que não depende de tipos do jogo.
+Ainda pendente (fora do escopo do loader): revalidar os patches Harmony dos mods contra o `BrasfootRevival.dll` atual (v0.6.2, commit `995f93bc`). O `investimentos` falha ao carregar desde a 0.6.1 (`FinanceHistoryPatch.BeforeRender`: método alvo não existe mais). `mod-menu`, `numeracao-camisa` e `patrocinios` carregam sem erro na 0.6.2, mas declaram `testedGameVersion` 0.6.1 (o painel mostra o aviso de versão). Isso não afeta o proxy, que não depende de tipos do jogo.
 
 ## 4. Riscos e mitigações
 
@@ -130,7 +130,7 @@ Ainda pendente (fora do escopo do loader): revalidar os patches Harmony dos mods
 | Falso positivo de antivírus (proxy DLL sem assinatura é um padrão conhecido de malware) | Código aberto, build reproduzível, verificação no VirusTotal antes de cada release, assinatura de código se possível. O proxy roda dentro do próprio processo e não precisa de `WriteProcessMemory`/`CreateRemoteThread`. |
 | Linux / Steam Deck (Proton) | Exige `WINEDLLOVERRIDES="winmm=n,b" %command%` nas opções de inicialização; não é "extrair e jogar" nessa plataforma. Além disso, o forwarding via `\\.\GLOBALROOT\...` não foi validado no Wine e pode falhar ao resolver os imports de `winmm`. Documentar como experimental/não testado; se falhar no Wine, a alternativa é gerar um build específico para Wine com forwarders para `winmm_orig.dll` (cópia renomeada) ou carregar o `winmm` do sistema via `LoadLibrary` + stubs. |
 | Update do Godot alterar os imports do exe | Baixo risco para `winmm`. O proxy deve registrar no log quando o runtime não subir em 30 s. |
-| Steam remover arquivos extras | **Validado em 2026-12-11:** "Verificar integridade dos arquivos" terminou sem erro e manteve `winmm.dll`, `gofoot_loader.ini` e `GoFootLoader\` (seção 7). O update 0.6.0 → 0.6.1 também não afetou o loader. |
+| Steam remover arquivos extras | **Validado em 2026-12-11:** "Verificar integridade dos arquivos" terminou sem erro e manteve `winmm.dll`, `gofoot_loader.ini` e `GoFootLoader\` (seção 7). Os updates 0.6.0 → 0.6.1 → 0.6.2 também não afetaram o loader. |
 | Conflito com overlays/outros mods que também usam proxy `winmm.dll` | Documentar; se necessário, oferecer build alternativo como `dinput8.dll` (carregado dinamicamente pelo Godot, portanto mais frágil). |
 | Multiplayer online (novo na v0.6.0): com o proxy, os mods ficam ativos em toda partida, inclusive online, e mods que mudam regras ou dados podem dessincronizar host e convidados | Documentar que todos os jogadores da sala devem usar os mesmos mods, ou entrar com `Shift`/`--no-mods`. Opcional: o Core expor aos mods um sinalizador "sessão online" para que se desativem sozinhos. |
 | Conquistas (novo na v0.6.0): o jogo controla a elegibilidade (`achievements_eligible`); mods podem desbloquear conquistas indevidamente ou o jogo pode passar a bloqueá-las quando detectar alterações | Documentar; mods que alteram regras de jogo devem avisar no `mod.json`/README. Monitorar mudanças do jogo nesse sinalizador. |
@@ -180,7 +180,7 @@ Isso é coerente com o modelo de hosting: o processamento de startup hooks ocorr
 
 ### 7.2 Verificação automática
 
-- `dotnet test GoFootLoader.sln -c Release`: 45/45 aprovados.
+- `dotnet test GoFootLoader.sln -c Release`: 45/45 aprovados. Repetido em 2026-12-12 contra a v0.6.2 (rebuild completo): 45/45, incluindo os contratos de `LoaderPatches` e `OnlineGuard`.
 - `dumpbin` no `winmm.dll`: 181 funções / 180 nomes, todos forwarders; dependência única `KERNEL32.dll`.
 
 ### 7.3 Testes manuais no jogo (v0.6.1, pacote instalado em `steamapps\common\Gofoot`)
@@ -200,5 +200,5 @@ Tempo de injeção observado no teste 1: o pipe de diagnóstico surgiu ~1,35 s a
 
 - Teste 6 (sessão online).
 - Linux/Steam Deck (Proton): experimental, não testado (seção 4).
-- Atualizar os mods para a v0.6.1 (seção 3.4).
+- Atualizar os mods para a v0.6.2 (seção 3.4).
 - Orientação para outros modders sobre uso online e `allowOnline` (documento futuro de uso do loader).
