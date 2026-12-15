@@ -5,7 +5,7 @@
     Para lançar uma nova versão: altere aqui, faça commit e rode scripts/publish-release.ps1.
   -->
   <PropertyGroup>
-    <LoaderVersion>1.0.1</LoaderVersion>
+    <LoaderVersion>1.0.2</LoaderVersion>
     <Version>$(LoaderVersion)</Version>
     <AssemblyVersion>$(LoaderVersion).0</AssemblyVersion>
     <FileVersion>$(LoaderVersion).0</FileVersion>

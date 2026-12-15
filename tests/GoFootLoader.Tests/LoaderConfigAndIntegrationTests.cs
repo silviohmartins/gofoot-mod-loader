@@ -77,7 +77,7 @@ public sealed class LoaderConfigAndIntegrationTests : IDisposable
         Assert.True(File.Exists(coreDll), $"Esperado: {coreDll}");
         Assert.True(File.Exists(harmonyDll), $"Esperado: {harmonyDll}");
 
-        DiscoveryResult discovery = ModDiscovery.Discover(modsDir, new Version(1, 0, 1), "0.6.2");
+        DiscoveryResult discovery = ModDiscovery.Discover(modsDir, new Version(1, 0, 2), "0.6.4");
         Assert.Contains(discovery.LoadOrder, m => m.Manifest.Id == "com.gofoot.numeracao-camisa");
         Assert.Contains(discovery.LoadOrder, m => m.Manifest.Id == "com.gofoot.mod-menu");
 
@@ -154,6 +154,10 @@ public sealed class LoaderConfigAndIntegrationTests : IDisposable
             }
 
             // 2. Contratos usados por OnlineGuard, ModContextImpl e ModsManagerModal.
+            Type gameManager = gameAsm.GetType("GameManager", throwOnError: true)!;
+            Assert.NotNull(gameManager.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static));
+            Assert.NotNull(gameManager.GetProperty("CurrentSaveData", BindingFlags.Public | BindingFlags.Instance));
+
             Type saveManager = gameAsm.GetType("SaveManager", throwOnError: true)!;
             FieldInfo? currentSavePath = saveManager.GetField("_currentSavePath", BindingFlags.NonPublic | BindingFlags.Instance);
             Assert.NotNull(currentSavePath);
@@ -169,6 +173,9 @@ public sealed class LoaderConfigAndIntegrationTests : IDisposable
 
             Type gameSession = gameAsm.GetType("GameSession", throwOnError: true)!;
             Assert.NotNull(gameSession.GetProperty("IsOnline", BindingFlags.Public | BindingFlags.Static));
+
+            Type multiplayerSaves = gameAsm.GetType("MultiplayerSaves", throwOnError: true)!;
+            Assert.NotNull(multiplayerSaves.GetMethod("Contains", BindingFlags.Public | BindingFlags.Static, new[] { typeof(string) }));
 
             Type matchCtrl = gameAsm.GetType("MatchSimulationController", throwOnError: true)!;
             Assert.NotNull(matchCtrl.GetProperty("IsRemote", BindingFlags.Public | BindingFlags.Instance));

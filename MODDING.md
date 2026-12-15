@@ -108,7 +108,7 @@ Pontos importantes:
   "entryAssembly": "MeuMod.dll",
   "minLoaderVersion": "1.0.0",
   "minGameVersion": "0.6.0",
-  "testedGameVersion": "0.6.2",
+  "testedGameVersion": "0.6.4",
   "enabled": true,
   "allowOnline": false,
   "dependencies": [],
